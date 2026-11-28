@@ -285,7 +285,7 @@ body::before{display:none}
 <body>
 <header class="hd"><div class="brand">RSH<b><span>C</span><span>A</span><span>S</span><span>H</span></b></div><div class="hr"><div class="bal">⭐ <span id="bal">0</span><button class="add" onclick="topup()">+</button></div><div class="hav" id="hav" onclick="tab('profile')">R</div></div></header>
 <main>
-<section class="scr on" id="s-games"><div class="live"><i></i>LIVE · <b id="live">1 240</b> онлайн</div><div class="bonus" id="bonus"></div><div id="modes"></div></section>
+<section class="scr on" id="s-games"><div class="live"><i></i>LIVE · <b id="live">500</b> онлайн</div><div class="bonus" id="bonus"></div><div id="modes"></div></section>
 <section class="scr" id="s-profile">
 <div class="pf"><div class="ava" id="ava">R</div><div class="pn sh">Игрок RSH</div><div class="pu" id="pu">Гость</div><div class="pbal">⭐ <span id="pb">0</span></div><button class="go blue" onclick="topup()">Пополнить звёздами</button></div>
 <h3 class="h3">Мои NFT</h3><div class="inv" id="inv"></div></section>
@@ -609,14 +609,15 @@ try{const r=await fetch(CFG.invoice,{method:'POST',headers:{'Content-Type':'appl
 function credit(n){S.bal+=n;save();closeM();toast('+'+n+' ⭐ на баланс','win')}
 
 /* онлайн: раз в секунду, шаг не больше ±2 */
-let on=500;
-setInterval(async()=>{if(CFG.live){try{on=(await(await fetch(CFG.live)).json()).online}catch(e){}}
+/* без сервера онлайн считается от времени (шаг 5 с) — у всех игроков одинаковое число */
+function simOnline(t){const k=Math.floor(t/5e3),h=x=>{x=Math.sin(x*12.9898)*43758.5453;return x-Math.floor(x)};
+return Math.round(500+22*Math.sin(k/37)+8*Math.sin(k/11+1)+(h(k)*2-1)*2)}
+let on=simOnline(Date.now());
+setInterval(async()=>{if(CFG.live){try{on=(await(await fetch(CFG.live)).json()).online}catch(e){}}else on=simOnline(Date.now());
 $('live').textContent=on.toLocaleString('ru');if(cur==='free'&&!busy)rFree();const l=864e5-(Date.now()-S.free),f=$('ftag');f.textContent=l>0?hms(l):'FREE';
 document.querySelectorAll('.lk[data-g]').forEach(e=>{const r=LOCK-(Date.now()-e.dataset.g);if(r<=0)rInv();else e.textContent='🔒 '+hms(r)})},1000);
 
-(function onl(){const d=[2,3,4][Math.floor(Math.random()*3)]*(Math.random()<.5?-1:1);
-if(!CFG.live){on+=d;if(on>530)on-=Math.abs(d)*2;if(on<470)on+=Math.abs(d)*2;const e=$('live');if(e)e.textContent=on.toLocaleString('ru')}
-setTimeout(onl,5000+Math.random()*5000)})();
+
 initUser();upd();rInv();
 (()=>{const sp=$('sp'),end=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),500)};sp.onclick=end;setTimeout(end,2800)})();
 (()=>{const a=$('ava'),h=$('hav'),c=()=>{h.innerHTML=a.innerHTML};c();new MutationObserver(c).observe(a,{childList:true,characterData:true,subtree:true})})();
