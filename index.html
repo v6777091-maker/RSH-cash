@@ -317,10 +317,10 @@ body::before{display:none}
 <button class="go" id="mgo" onclick="mStart()">Начать игру</button><button class="go gold" id="mcash" onclick="mCash()" style="display:none">Забрать</button>
 <p class="nt">Открывай ячейки по одной: каждая 💎 повышает множитель, 💣 сжигает ставку. Забрать можно в любой момент.</p></section>
 <section class="scr" id="s-upg"><img class="ban" data-m="upg" alt=""><div class="gh"><button class="bk" onclick="home()">‹</button><h2 class="sh">Апгрейд</h2></div>
-<div class="wheel" id="wheel"><div class="nd" id="nd"></div><div class="wc"><div class="pct" id="uch">—</div>шанс</div></div>
+<div class="wheel" id="wheel"><div class="nd" id="nd"></div><div class="wc"><div class="pct" id="uch">—</div></div></div>
 <div class="slots"><div class="slot" id="uf" onclick="pickF()"></div>→<div class="slot" id="ut" onclick="pickT()"></div></div>
 <div class="pick" id="pl"></div><button class="go" id="ugo" onclick="upg()" disabled>Апгрейд</button>
-<p class="nt">Чем дороже цель, тем ниже шанс. При неудаче поставленный NFT сгорает.</p></section>
+<p class="nt">При неудаче поставленный NFT сгорает.</p></section>
 <section class="scr" id="s-free"><img class="ban" data-m="free" alt=""><div class="gh"><button class="bk" onclick="home()">‹</button><h2 class="sh">Ежедневный кейс</h2></div>
 <div class="fcase"><div class="ce">🎁</div><p class="nt">Бесплатные звёзды раз в 24 часа. Начисляются сразу на баланс.</p><div class="cp" id="fpool"></div></div>
 <div class="rw emb" id="rwin"><div class="strip" id="fstrip"></div></div>
@@ -415,7 +415,7 @@ function spin(pool,win,done,emb){
 /* кейсы */
 function rCases(){$('cg').innerHTML=CASES.map(c=>`<div class="case" style="--k:${c.k}" onclick="viewCase(${c.id})"><div class="ce"><img class="ci" src="${CI[c.id]}" alt=""></div><div class="cn sh">${c.name}</div><div class="cp">${c.pool.map(n=>pic(n,2)).join('')}</div><div class="cb">⭐ ${fm(c.price)}</div></div>`).join('')}
 function viewCase(id){if(busy)return;const c=CASES.find(x=>x.id===id);
-modal(`<div class="cv" style="--k:${c.k}"><div class="cvh"><img class="cvi" src="${CI[c.id]}" alt=""></div><h3>${c.name}</h3><p>Каждое открытие: 50% — ${c.star} ⭐, 50% — NFT (чаще дешевле кейса или по его цене, дороже — редко).</p><div class="pick"><div class="po"><i>⭐</i><b>Звёзды</b><small>+${c.star} · шанс 50%</small></div>${[...c.pool].sort((a,b)=>a.val-b.val).map(n=>`<div class="po">${pic(n)}<b>${n.name}</b><small>⭐ ${fm(n.val)}</small></div>`).join('')}</div><button class="go" onclick="closeM();openCase(${c.id})">Открыть за ⭐ ${fm(c.price)}</button><button class="cl" onclick="closeM()">Закрыть</button></div>`)}
+modal(`<div class="cv" style="--k:${c.k}"><div class="cvh"><img class="cvi" src="${CI[c.id]}" alt=""></div><h3>${c.name}</h3><div class="pick"><div class="po"><i>⭐</i><b>Звёзды</b><small>+${c.star}</small></div>${[...c.pool].sort((a,b)=>a.val-b.val).map(n=>`<div class="po">${pic(n)}<b>${n.name}</b><small>⭐ ${fm(n.val)}</small></div>`).join('')}</div><button class="go" onclick="closeM();openCase(${c.id})">Открыть за ⭐ ${fm(c.price)}</button><button class="cl" onclick="closeM()">Закрыть</button></div>`)}
 function openCase(id){if(busy)return;const c=CASES.find(x=>x.id===id);if(S.bal<c.price)return low();
 busy=1;S.bal-=c.price;
 const pool=[...c.pool];
@@ -442,10 +442,10 @@ if(r.soft){
 const sw=!r.soft&&Math.random()<.5,sp={id:'star',em:'⭐',name:'Звёзды',val:c.star};
 save();spin([...c.pool,sp,sp,sp],sw?sp:w,()=>{busy=0;if(sw){S.bal+=c.star;save();modal(`<div class="big">⭐</div><h3>${c.name}</h3><div class="pr">+${c.star} ⭐</div><p>Звёзды уже на балансе.</p><button class="go" onclick="closeM()">Отлично</button>`)}else{addNFT(w);drop(w,c.price)}})}
 const DAY=864e5;
-const FREE_STARS=[25,25,25,25,25,25,25,25,25,25,25,25,50,50,50,75,75,125,250]; // чаще всего 5
+const FREE_STARS=[5,5,5,5,5,5,5,5,5,5,5,5,10,10,10,15,15,25,50]; // чаще всего 5
 function rFree(r){const l=DAY-(Date.now()-S.free),st=$('fstrip');
 if(r||!st.children.length){
-  $('fpool').innerHTML=[25,50,75,125,250].map(v=>`<span class="pic sm" style="display:inline-flex;align-items:center;justify-content:center;background:rgba(255,207,61,.15);border:1px solid rgba(255,207,61,.35);font-size:11px;font-weight:800;color:var(--gd)">⭐${v}</span>`).join('');
+  $('fpool').innerHTML=[5,10,15,25,50].map(v=>`<span class="pic sm" style="display:inline-flex;align-items:center;justify-content:center;background:rgba(255,207,61,.15);border:1px solid rgba(255,207,61,.35);font-size:11px;font-weight:800;color:var(--gd)">⭐${v}</span>`).join('');
   st.style.transition='none';st.style.transform='none';
   st.innerHTML=Array.from({length:18},()=>{const v=FREE_STARS[rnd(FREE_STARS.length)];return `<div class="tile"><i style="font-size:42px">⭐</i><small>Звёзды</small><b>⭐ ${v}</b></div>`}).join('');
 }
@@ -574,15 +574,15 @@ const N=MG.n**2;if(M.pick>=N-MG.m||mx(N,MG.m,M.pick)>=CAP)mCash();else mUi()}
 function mCash(){if(!M.on||!M.pick)return;const N=MG.n**2,w=Math.floor(M.bet*mx(N,MG.m,M.pick));S.bal+=w;save();M.on=0;busy=0;mEnd(-1);toast('+'+w+' ⭐','win');mUi()}
 
 /* апгрейд */
-const chOf=(a,b)=>Math.max(3,Math.min(35,Math.round(35*Math.pow(a.val/b.val,.6)))),ch=()=>uf&&ut?chOf(uf,ut):0;
+const chOf=(a,b)=>Math.max(2,Math.min(18,Math.round(18*Math.pow(a.val/b.val,.7)))),ch=()=>uf&&ut?chOf(uf,ut):0;
 function rUpg(){const c=ch();$('wheel').style.background=c?`conic-gradient(var(--ac) 0 ${c}%,#252b45 ${c}% 100%)`:'#252b45';$('nd').style.transition='none';$('nd').style.transform='rotate(0)';
-$('uch').textContent=c?c+'%':'—';$('ugo').disabled=!c;$('pl').innerHTML='';
+$('uch').textContent='—';$('ugo').disabled=!c;$('pl').innerHTML='';
 $('uf').innerHTML=uf?`${pic(uf)}<small>${uf.name}<br>⭐ ${uf.val}</small>`:'<i>＋</i><small>Твой NFT</small>';
 $('ut').innerHTML=ut?`${pic(ut)}<small>${ut.name}<br>⭐ ${ut.val}</small>`:'<i>?</i><small>Цель</small>'}
 const selF=u=>{uf=S.inv.find(x=>x.uid===u);ut=null;rUpg()},selT=id=>{ut=G(id);rUpg()};
 function pickF(){if(busy)return;const v=S.inv.filter(n=>!n.req);$('pl').innerHTML=v.length?v.map(n=>`<div class="po" onclick="selF('${n.uid}')">${pic(n)}<b>${n.name}</b><small>⭐ ${n.val}</small></div>`).join(''):'<div class="empty">В профиле пока нет NFT — открой кейс</div>'}
 function pickT(){if(busy)return;if(!uf)return toast('Сначала выбери свой NFT');const l=L.filter(n=>n.val>uf.val);
-$('pl').innerHTML=l.length?l.map(n=>`<div class="po" onclick="selT('${n.id}')">${pic(n)}<b>${n.name}</b><small>⭐ ${n.val} · ${chOf(uf,n)}%</small></div>`).join(''):'<div class="empty">Это самый дорогой NFT</div>'}
+$('pl').innerHTML=l.length?l.map(n=>`<div class="po" onclick="selT('${n.id}')">${pic(n)}<b>${n.name}</b><small>⭐ ${n.val}</small></div>`).join(''):'<div class="empty">Это самый дорогой NFT</div>'}
 function upg(){if(busy||!uf||!ut)return;busy=1;const s=uf,t=ut,c=ch(),win=first()||Math.random()*100<c;S.inv=S.inv.filter(x=>x.uid!==s.uid);save();
 const a=win?4+Math.random()*(c*3.6-8):c*3.6+4+Math.random()*(352-c*3.6),nd=$('nd');void nd.offsetWidth;nd.style.transition='transform 4s cubic-bezier(.15,.7,.1,1)';nd.style.transform=`rotate(${1080+a}deg)`;
 setTimeout(()=>{if(win){addNFT(t);drop(t,s.val,'к цене ставки')}else modal(`<div class="big">💥</div><h3>Неудача</h3><p>${s.name} сгорел. Попробуй ещё раз.</p><button class="go" onclick="closeM()">Ок</button>`);uf=ut=null;busy=0;rUpg()},4300)}
@@ -597,14 +597,12 @@ function wd(u){const n=S.inv.find(x=>x.uid===u);if(!n||Date.now()-n.got<LOCK)ret
 if(CFG.withdraw)fetch(CFG.withdraw,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nft:n.id,name:n.name,initData:tg?.initData||''})}).catch(()=>{});toast('Заявка на вывод отправлена','win')}
 
 /* пополнение звёздами */
-function topup(){modal(`<h3>Пополнить баланс</h3><p>Выбери способ оплаты</p><div class="pm"><button class="pmb g" onclick="payGram()"><i>💎</i><span>Оплатить GRAM</span></button><button class="pmb p" onclick="payGift()"><i>🎁</i><span>Оплатить подарком из профиля</span></button></div><div class="h3">⭐ Telegram Stars</div><div class="pk">${[100,500,1000,2500,5000,10000].map(n=>`<button onclick="pay(${n})">⭐ ${fm(n)}</button>`).join('')}</div><input class="inp" id="cu" type="number" min="1" placeholder="Своя сумма"><button class="go blue" style="margin-top:10px" onclick="pay(+$('cu').value)">Пополнить звёздами</button>${CFG.invoice?'':'<p>Демо-режим: без CFG.invoice звёзды зачисляются без оплаты.</p>'}`)}
+function topup(){modal(`<h3>Пополнить баланс</h3><p>Выбери способ оплаты</p><div class="pm"><button class="pmb g" onclick="payGram()"><i><svg width="30" height="30" viewBox="0 0 56 56" style="display:block"><circle cx="28" cy="28" r="28" fill="#2b8ae0"/><path d="M19.5 17.5H36.5Q40 17.5 38.2 20.6L29.8 35.6Q28 38.6 26.2 35.6L17.8 20.6Q16 17.5 19.5 17.5Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><path d="M28 18V36" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></i><span>Оплатить GRAM</span></button></div><div class="h3">⭐ Telegram Stars</div><div class="pk">${[100,500,1000,2500,5000,10000].map(n=>`<button onclick="pay(${n})">⭐ ${fm(n)}</button>`).join('')}</div><input class="inp" id="cu" type="number" min="1" placeholder="Своя сумма"><button class="go blue" style="margin-top:10px" onclick="pay(+$('cu').value)">Пополнить звёздами</button>${CFG.invoice?'':'<p>Демо-режим: без CFG.invoice звёзды зачисляются без оплаты.</p>'}`)}
 const GRAM_RATE=100,BOT='rsh_cash_bot'; /* GRAM_RATE: сколько ⭐ даётся за 1 GRAM — поставь свой курс */
 function payGram(n){if(!n){modal(`<h3>Оплата GRAM</h3><p>Курс: 1 GRAM = ${GRAM_RATE} ⭐</p><div class="pk">${[500,1000,2500,5000,10000,25000].map(v=>`<button onclick="payGram(${v})">⭐ ${fm(v)}<br><small>${v/GRAM_RATE} GRAM</small></button>`).join('')}</div><input class="inp" id="cgm" type="number" min="1" placeholder="Своя сумма в ⭐"><button class="go" style="margin-top:10px" onclick="payGram(Math.floor(+$('cgm').value))">Оплатить GRAM</button>`);return}
 if(!(n>0))return toast('Введи сумму');
-if(!CFG.gram)return modal(`<div class="big">💎</div><h3>GRAM-оплата</h3><p>Для приёма GRAM нужен сервер: впиши его адрес в CFG.gram. Сервер создаёт счёт и зачисляет ⭐ после подтверждения оплаты.</p><button class="go" onclick="closeM()">Понятно</button>`);
+if(!CFG.gram)return modal(`<div class="big" style="display:flex;justify-content:center"><svg width="56" height="56" viewBox="0 0 56 56" style="display:block"><circle cx="28" cy="28" r="28" fill="#2b8ae0"/><path d="M19.5 17.5H36.5Q40 17.5 38.2 20.6L29.8 35.6Q28 38.6 26.2 35.6L17.8 20.6Q16 17.5 19.5 17.5Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><path d="M28 18V36" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></div><h3>GRAM-оплата</h3><p>Для приёма GRAM нужен сервер: впиши его адрес в CFG.gram. Сервер создаёт счёт и зачисляет ⭐ после подтверждения оплаты.</p><button class="go" onclick="closeM()">Понятно</button>`);
 fetch(CFG.gram,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:n,initData:tg?.initData||''})}).then(r=>r.json()).then(({link})=>{closeM();tg?.openLink?tg.openLink(link):window.open(link,'_blank');toast('Подтверди оплату — ⭐ зачислятся автоматически','win')}).catch(()=>toast('GRAM-оплата недоступна','lose'))}
-const openBot=()=>{const u='https://t.me/'+BOT;tg?.openTelegramLink?tg.openTelegramLink(u):window.open(u,'_blank')};
-function payGift(){modal(`<div class="big">🎁</div><h3>Оплата подарком</h3><p>Отправь любой подарок из своего профиля Telegram боту @${BOT}. Бот примет его и зачислит ⭐ по стоимости подарка.</p><button class="go" onclick="openBot()">Открыть бота</button><button class="cl" onclick="closeM()">Закрыть</button>`)}
 async function pay(n){n=Math.floor(n);if(!(n>0))return toast('Введи сумму');if(!CFG.invoice)return credit(n);
 /* Боевой режим: сервер создаёт счёт (createInvoiceLink, currency XTR) и зачисляет звёзды по successful_payment. Клиентское credit() ниже — только для UI. */
 try{const r=await fetch(CFG.invoice,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:n,initData:tg?.initData||''})}),{link}=await r.json();tg.openInvoice(link,s=>{if(s==='paid')credit(n)})}catch(e){toast('Оплата недоступна','lose')}}
