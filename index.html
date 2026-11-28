@@ -609,9 +609,11 @@ try{const r=await fetch(CFG.invoice,{method:'POST',headers:{'Content-Type':'appl
 function credit(n){S.bal+=n;save();closeM();toast('+'+n+' ⭐ на баланс','win')}
 
 /* онлайн: раз в секунду, шаг не больше ±2 */
-/* без сервера онлайн считается от времени (шаг 5 с) — у всех игроков одинаковое число */
+/* без сервера онлайн считается от времени (шаг 5 с) — у всех игроков одинаковое число.
+   Суточная кривая по МСК: ночью (~02:00) около 200, к обеду растёт, пик ~14:00 около 620 */
 function simOnline(t){const k=Math.floor(t/5e3),h=x=>{x=Math.sin(x*12.9898)*43758.5453;return x-Math.floor(x)};
-return Math.round(500+22*Math.sin(k/37)+8*Math.sin(k/11+1)+(h(k)*2-1)*2)}
+const m=((t/36e5+3)%24+24)%24,base=410+210*Math.cos((m-14)/24*2*Math.PI);
+return Math.max(190,Math.round(base+6*Math.sin(k/37)+3*Math.sin(k/11+1)+(h(k)*2-1)*2))}
 let on=simOnline(Date.now());
 setInterval(async()=>{if(CFG.live){try{on=(await(await fetch(CFG.live)).json()).online}catch(e){}}else on=simOnline(Date.now());
 $('live').textContent=on.toLocaleString('ru');if(cur==='free'&&!busy)rFree();const l=864e5-(Date.now()-S.free),f=$('ftag');f.textContent=l>0?hms(l):'FREE';
