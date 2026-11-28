@@ -289,7 +289,7 @@ body::before{display:none}
 <section class="scr" id="s-profile">
 <div class="pf"><div class="ava" id="ava">R</div><div class="pn sh">Игрок RSH</div><div class="pu" id="pu">Гость</div><div class="pbal">⭐ <span id="pb">0</span></div><button class="go blue" onclick="topup()">Пополнить звёздами</button></div>
 <h3 class="h3">Мои NFT</h3><div class="inv" id="inv"></div></section>
-<section class="scr" id="s-cases"><img class="ban" data-m="cases" alt=""><div class="gh"><button class="bk" onclick="home()">‹</button><h2 class="sh">Кейсы</h2></div><div class="cg" id="cg"></div><p class="nt">Выпавший NFT сразу попадает в профиль. Цена в ⭐ показывается при выпадении.</p></section>
+<section class="scr" id="s-cases"><img class="ban" data-m="cases" alt=""><div class="gh"><button class="bk" onclick="home()">‹</button><h2 class="sh">Кейсы</h2></div><div class="cg" id="cg"></div><p class="nt">Выпавший NFT сразу попадает в профиль.</p></section>
 <section class="scr" id="s-rocket"><img class="ban" data-m="rocket" alt=""><div class="gh"><button class="bk" onclick="home()">‹</button><h2 class="sh">Ракетка</h2></div>
 <div class="arena"><canvas id="sky"></canvas><div class="mult" id="mult">x1.00</div>
 <div class="rk" id="rk"><svg viewBox="0 0 80 200" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -373,7 +373,7 @@ function drop(n,cost,lab){
     if(d===0)t=`<div class="df up">по цене кейса</div>`;
     else t=`<div class="df ${d>0?'up':'dn'}">${d>0?'+':'−'}${Math.abs(d)} ⭐ ${lab||'к цене кейса'}</div>`;
   }
-  modal(`<div class="big">${pic(n,1)}</div><h3>${n.name}</h3><div class="pr">⭐ ${n.val}</div>${t}<p>Уже в профиле. Вывод доступен через 2 часа.</p><button class="go" onclick="closeM()">Отлично</button>`)
+  modal(`<div class="big">${pic(n,1)}</div><h3>${n.name}</h3><p>Уже в профиле. Можно вывести через 2 часа или использовать в апгрейде.</p><button class="go" onclick="closeM();go('upg')">Апгрейд</button><button class="cl" onclick="closeM()">Отлично</button>`)
 }
 
 /* навигация */
@@ -393,7 +393,7 @@ function spin(pool,win,done,emb){
   const a=Array.from({length:55},(_,i)=>i===T?win:pool[rnd(pool.length)]);
   el.style.transition='none';
   el.style.transform='translate3d(0,0,0)';
-  el.innerHTML=a.map(n=>`<div class="tile">${pic(n)}<small>${n.name}</small><b>⭐ ${n.val}</b></div>`).join('');
+  el.innerHTML=a.map(n=>`<div class="tile">${pic(n)}<small>${n.name}</small>${n.id==='star'?`<b>⭐ ${n.val}</b>`:''}</div>`).join('');
   if(!emb)$('ov').classList.add('show');
   const targetX=()=>{
     const bw=host.clientWidth||window.innerWidth;
@@ -415,7 +415,7 @@ function spin(pool,win,done,emb){
 /* кейсы */
 function rCases(){$('cg').innerHTML=CASES.map(c=>`<div class="case" style="--k:${c.k}" onclick="viewCase(${c.id})"><div class="ce"><img class="ci" src="${CI[c.id]}" alt=""></div><div class="cn sh">${c.name}</div><div class="cp">${c.pool.map(n=>pic(n,2)).join('')}</div><div class="cb">⭐ ${fm(c.price)}</div></div>`).join('')}
 function viewCase(id){if(busy)return;const c=CASES.find(x=>x.id===id);
-modal(`<div class="cv" style="--k:${c.k}"><div class="cvh"><img class="cvi" src="${CI[c.id]}" alt=""></div><h3>${c.name}</h3><div class="pick"><div class="po"><i>⭐</i><b>Звёзды</b><small>+${c.star}</small></div>${[...c.pool].sort((a,b)=>a.val-b.val).map(n=>`<div class="po">${pic(n)}<b>${n.name}</b><small>⭐ ${fm(n.val)}</small></div>`).join('')}</div><button class="go" onclick="closeM();openCase(${c.id})">Открыть за ⭐ ${fm(c.price)}</button><button class="cl" onclick="closeM()">Закрыть</button></div>`)}
+modal(`<div class="cv" style="--k:${c.k}"><div class="cvh"><img class="cvi" src="${CI[c.id]}" alt=""></div><h3>${c.name}</h3><div class="pick"><div class="po"><i>⭐</i><b>Звёзды</b><small>+${c.star}</small></div>${[...c.pool].sort((a,b)=>a.val-b.val).map(n=>`<div class="po">${pic(n)}<b>${n.name}</b></div>`).join('')}</div><button class="go" onclick="closeM();openCase(${c.id})">Открыть за ⭐ ${fm(c.price)}</button><button class="cl" onclick="closeM()">Закрыть</button></div>`)}
 function openCase(id){if(busy)return;const c=CASES.find(x=>x.id===id);if(S.bal<c.price)return low();
 busy=1;S.bal-=c.price;
 const pool=[...c.pool];
@@ -576,13 +576,13 @@ function mCash(){if(!M.on||!M.pick)return;const N=MG.n**2,w=Math.floor(M.bet*mx(
 /* апгрейд */
 const chOf=(a,b)=>Math.max(2,Math.min(16,Math.round(16*Math.pow(a.val/b.val,.75)))),ch=()=>uf&&ut?chOf(uf,ut):0;
 function rUpg(){const c=ch();$('wheel').style.background=c?`conic-gradient(var(--ac) 0 ${c}%,#252b45 ${c}% 100%)`:'#252b45';$('nd').style.transition='none';$('nd').style.transform='rotate(0)';
-$('uch').textContent='—';$('ugo').disabled=!c;$('pl').innerHTML='';
-$('uf').innerHTML=uf?`${pic(uf)}<small>${uf.name}<br>⭐ ${uf.val}</small>`:'<i>＋</i><small>Твой NFT</small>';
-$('ut').innerHTML=ut?`${pic(ut)}<small>${ut.name}<br>⭐ ${ut.val}</small>`:'<i>?</i><small>Цель</small>'}
+$('uch').textContent=c?c+'%':'—';$('ugo').disabled=!c;$('pl').innerHTML='';
+$('uf').innerHTML=uf?`${pic(uf)}<small>${uf.name}</small>`:'<i>＋</i><small>Твой NFT</small>';
+$('ut').innerHTML=ut?`${pic(ut)}<small>${ut.name}</small>`:'<i>?</i><small>Цель</small>'}
 const selF=u=>{uf=S.inv.find(x=>x.uid===u);ut=null;rUpg()},selT=id=>{ut=G(id);rUpg()};
-function pickF(){if(busy)return;const v=S.inv.filter(n=>!n.req);$('pl').innerHTML=v.length?v.map(n=>`<div class="po" onclick="selF('${n.uid}')">${pic(n)}<b>${n.name}</b><small>⭐ ${n.val}</small></div>`).join(''):'<div class="empty">В профиле пока нет NFT — открой кейс</div>'}
+function pickF(){if(busy)return;const v=S.inv.filter(n=>!n.req);$('pl').innerHTML=v.length?v.map(n=>`<div class="po" onclick="selF('${n.uid}')">${pic(n)}<b>${n.name}</b></div>`).join(''):'<div class="empty">В профиле пока нет NFT — открой кейс</div>'}
 function pickT(){if(busy)return;if(!uf)return toast('Сначала выбери свой NFT');const l=L.filter(n=>n.val>uf.val);
-$('pl').innerHTML=l.length?l.map(n=>`<div class="po" onclick="selT('${n.id}')">${pic(n)}<b>${n.name}</b><small>⭐ ${n.val}</small></div>`).join(''):'<div class="empty">Это самый дорогой NFT</div>'}
+$('pl').innerHTML=l.length?l.map(n=>`<div class="po" onclick="selT('${n.id}')">${pic(n)}<b>${n.name}</b></div>`).join(''):'<div class="empty">Это самый дорогой NFT</div>'}
 function upg(){if(busy||!uf||!ut)return;busy=1;const s=uf,t=ut,c=ch(),win=first()||Math.random()*100<c;S.inv=S.inv.filter(x=>x.uid!==s.uid);save();
 const a=win?4+Math.random()*(c*3.6-8):c*3.6+4+Math.random()*(352-c*3.6),nd=$('nd');void nd.offsetWidth;nd.style.transition='transform 4s cubic-bezier(.15,.7,.1,1)';nd.style.transform=`rotate(${1080+a}deg)`;
 setTimeout(()=>{if(win){addNFT(t);drop(t,s.val,'к цене ставки')}else modal(`<div class="big">💥</div><h3>Неудача</h3><p>${s.name} сгорел. Попробуй ещё раз.</p><button class="go" onclick="closeM()">Ок</button>`);uf=ut=null;busy=0;rUpg()},4300)}
@@ -592,7 +592,7 @@ function initUser(){const u=tg?.initDataUnsafe?.user;if(!u)return;const nm=[u.fi
 $('pu').textContent=(u.username?'@'+u.username:nm)+' · ID '+u.id;a.textContent=ini;
 if(u.photo_url){const im=new Image();im.alt='';im.onload=()=>{a.textContent='';a.appendChild(im)};im.src=u.photo_url}}
 function rInv(){const e=$('inv');if(!S.inv.length){e.innerHTML='<div class="empty">Здесь появятся выпавшие NFT</div>';return}const now=Date.now();
-e.innerHTML=S.inv.map(n=>{const l=LOCK-(now-n.got);return`<div class="it">${pic(n)}<b>${n.name}</b><small>⭐ ${n.val}</small>${n.req?'<div class="lk">⏳ Заявка отправлена</div>':l>0?`<div class="lk" data-g="${n.got}">🔒 ${hms(l)}</div>`:`<button class="wd" onclick="wd('${n.uid}')">Вывести</button>`}</div>`}).join('')}
+e.innerHTML=S.inv.map(n=>{const l=LOCK-(now-n.got);return`<div class="it">${pic(n)}<b>${n.name}</b>${n.req?'<div class="lk">⏳ Заявка отправлена</div>':l>0?`<div class="lk" data-g="${n.got}">🔒 ${hms(l)}</div>`:`<button class="wd" onclick="wd('${n.uid}')">Вывести</button>`}</div>`}).join('')}
 function wd(u){const n=S.inv.find(x=>x.uid===u);if(!n||Date.now()-n.got<LOCK)return toast('Вывод пока закрыт','lose');n.req=1;save();rInv();
 if(CFG.withdraw)fetch(CFG.withdraw,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nft:n.id,name:n.name,initData:tg?.initData||''})}).catch(()=>{});toast('Заявка на вывод отправлена','win')}
 
@@ -609,11 +609,14 @@ try{const r=await fetch(CFG.invoice,{method:'POST',headers:{'Content-Type':'appl
 function credit(n){S.bal+=n;save();closeM();toast('+'+n+' ⭐ на баланс','win')}
 
 /* онлайн: раз в секунду, шаг не больше ±2 */
-let on=1240;
-setInterval(async()=>{if(CFG.live){try{on=(await(await fetch(CFG.live)).json()).online}catch(e){}}else on+=(Math.random()<.5?0:Math.random()<.5?-1:1)+(on>1320?-1:on<1160?1:0);
+let on=500;
+setInterval(async()=>{if(CFG.live){try{on=(await(await fetch(CFG.live)).json()).online}catch(e){}}
 $('live').textContent=on.toLocaleString('ru');if(cur==='free'&&!busy)rFree();const l=864e5-(Date.now()-S.free),f=$('ftag');f.textContent=l>0?hms(l):'FREE';
 document.querySelectorAll('.lk[data-g]').forEach(e=>{const r=LOCK-(Date.now()-e.dataset.g);if(r<=0)rInv();else e.textContent='🔒 '+hms(r)})},1000);
 
+(function onl(){const d=[2,3,4][Math.floor(Math.random()*3)]*(Math.random()<.5?-1:1);
+if(!CFG.live){on+=d;if(on>530)on-=Math.abs(d)*2;if(on<470)on+=Math.abs(d)*2;const e=$('live');if(e)e.textContent=on.toLocaleString('ru')}
+setTimeout(onl,5000+Math.random()*5000)})();
 initUser();upd();rInv();
 (()=>{const sp=$('sp'),end=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),500)};sp.onclick=end;setTimeout(end,2800)})();
 (()=>{const a=$('ava'),h=$('hav'),c=()=>{h.innerHTML=a.innerHTML};c();new MutationObserver(c).observe(a,{childList:true,characterData:true,subtree:true})})();
