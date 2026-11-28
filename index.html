@@ -442,7 +442,7 @@ if(r.soft){
 const sw=!r.soft&&Math.random()<.5,sp={id:'star',em:'⭐',name:'Звёзды',val:c.star};
 save();spin([...c.pool,sp,sp,sp],sw?sp:w,()=>{busy=0;if(sw){S.bal+=c.star;save();modal(`<div class="big">⭐</div><h3>${c.name}</h3><div class="pr">+${c.star} ⭐</div><p>Звёзды уже на балансе.</p><button class="go" onclick="closeM()">Отлично</button>`)}else{addNFT(w);drop(w,c.price)}})}
 const DAY=864e5;
-const FREE_STARS=[5,5,5,5,5,5,5,5,5,5,5,5,10,10,10,15,15,25,50]; // чаще всего 5
+const FREE_STARS=[...Array(32).fill(5),10,10,10,10,15,15,25,50]; // 5 звёзд выпадает чаще всего (~80%)
 function rFree(r){const l=DAY-(Date.now()-S.free),st=$('fstrip');
 if(r||!st.children.length){
   $('fpool').innerHTML=[5,10,15,25,50].map(v=>`<span class="pic sm" style="display:inline-flex;align-items:center;justify-content:center;background:rgba(255,207,61,.15);border:1px solid rgba(255,207,61,.35);font-size:11px;font-weight:800;color:var(--gd)">⭐${v}</span>`).join('');
@@ -574,7 +574,7 @@ const N=MG.n**2;if(M.pick>=N-MG.m||mx(N,MG.m,M.pick)>=CAP)mCash();else mUi()}
 function mCash(){if(!M.on||!M.pick)return;const N=MG.n**2,w=Math.floor(M.bet*mx(N,MG.m,M.pick));S.bal+=w;save();M.on=0;busy=0;mEnd(-1);toast('+'+w+' ⭐','win');mUi()}
 
 /* апгрейд */
-const chOf=(a,b)=>Math.max(2,Math.min(18,Math.round(18*Math.pow(a.val/b.val,.7)))),ch=()=>uf&&ut?chOf(uf,ut):0;
+const chOf=(a,b)=>Math.max(2,Math.min(16,Math.round(16*Math.pow(a.val/b.val,.75)))),ch=()=>uf&&ut?chOf(uf,ut):0;
 function rUpg(){const c=ch();$('wheel').style.background=c?`conic-gradient(var(--ac) 0 ${c}%,#252b45 ${c}% 100%)`:'#252b45';$('nd').style.transition='none';$('nd').style.transform='rotate(0)';
 $('uch').textContent='—';$('ugo').disabled=!c;$('pl').innerHTML='';
 $('uf').innerHTML=uf?`${pic(uf)}<small>${uf.name}<br>⭐ ${uf.val}</small>`:'<i>＋</i><small>Твой NFT</small>';
