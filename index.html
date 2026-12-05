@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>RSH CASH</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#050a1c;--c:#0f1426;--c2:#171d35;--ln:rgba(255,255,255,.08);--ac:#2de2a6;--gd:#ffcf3d;--rd:#ff4d6d;--tx:#eef1fa;--mu:#8a93ad}
@@ -293,6 +294,18 @@ body::before{display:none}
 @keyframes swp{0%{left:-60%}60%,100%{left:130%}}
 .cv .go.b3,.cv .go.b4{font-size:13.5px;padding:13px 6px}
 .go.dm.b2,.go.dm.b3,.go.dm.b4{color:#fff}
+
+/* rocket action buttons inside arena */
+.r-actions{position:absolute;left:12px;right:12px;bottom:12px;z-index:6;display:flex;gap:8px}
+.r-actions .go{margin:0;padding:14px;font-size:16px;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.r-actions #rgo{flex:1}
+.r-actions #rcash{flex:1}
+.arena{position:relative}
+
+.wallets-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0}
+.wbtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:16px;border:1px solid var(--ln);background:var(--c2);color:var(--tx);font-weight:700;font-size:11px;cursor:pointer}
+.wbtn:active{transform:scale(.96)}
+.wicon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:16px;color:#fff}
 </style>
 </head>
 <body>
@@ -315,12 +328,14 @@ body::before{display:none}
 <text x="40" y="78" text-anchor="middle" font-family="Unbounded,Inter,sans-serif" font-weight="900" font-size="14" fill="#fff" textLength="32" lengthAdjust="spacingAndGlyphs">RSH</text>
 <text x="40" y="94" text-anchor="middle" font-family="Unbounded,Inter,sans-serif" font-weight="900" font-size="12" fill="#f0abfc" textLength="36" lengthAdjust="spacingAndGlyphs">CASH</text>
 <rect x="34" y="128" width="12" height="32" rx="3" fill="#5b21b6" stroke="#2e1065" stroke-width="1.5"/>
-<rect x="24" y="138" width="32" height="11" rx="3" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.2"/><path d="M29 149 H51 L47 157 H33 Z" fill="#0f0a24" stroke="#a78bfa" stroke-width="1"/></svg></div><div class="boom" id="boom"></div></div>
+<rect x="24" y="138" width="32" height="11" rx="3" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.2"/><path d="M29 149 H51 L47 157 H33 Z" fill="#0f0a24" stroke="#a78bfa" stroke-width="1"/></svg></div><div class="boom" id="boom"></div>
+<div class="r-actions"><button class="go" id="rgo" onclick="fly()">Сделать ставку</button><button class="go gold" id="rcash" onclick="rCash()" style="display:none">Забрать</button></div>
+</div>
 <div class="hist" id="hist"></div>
 <div class="bets"><button onclick="setB('rbet',50)">50</button><button onclick="setB('rbet',100)">100</button><button onclick="setB('rbet',500)">500</button><button onclick="setB('rbet',1000)">1000</button></div>
 <input class="inp" id="rbet" type="number" min="1" value="50" style="margin-bottom:12px">
 <div class="auto"><div class="at">Авто-вывод <small>заберёт сам, если ракетка дойдёт до этого x</small></div><div class="ach"><button data-v="1.5" onclick="setA(1.5)">x1.5</button><button data-v="2" onclick="setA(2)">x2</button><button data-v="2.25" onclick="setA(2.25)">x2.25</button><button data-v="5" onclick="setA(5)">x5</button><button data-v="10" onclick="setA(10)">x10</button></div><input class="inp" id="rauto" inputmode="decimal" placeholder="Свой множитель, например 2,25" oninput="aSel()"></div>
-<button class="go" id="rgo" onclick="fly()">Сделать ставку</button><button class="go gold" id="rcash" onclick="rCash()" style="display:none">Забрать</button></section>
+</section>
 <section class="scr" id="s-mines"><img class="ban" data-m="mines" alt=""><div class="gh"><button class="bk" onclick="home()">‹</button><h2 class="sh">Мины</h2></div>
 <div class="mst" id="mst"></div><div class="mg" id="mg"></div><div class="lad" id="lad"></div>
 <div class="seg" id="seg"></div>
@@ -623,22 +638,90 @@ const GRAM_RATE=70,BOT='rsh_cash_bot'; /* 1 GRAM = 70 звёзд */
 function payGram(n){if(!n){modal(`<h3>Оплата GRAM</h3><p>Курс: 1 GRAM = ${GRAM_RATE} ⭐</p><div class="pk">${[500,1000,2500,5000,10000,25000].map(v=>`<button onclick="payGram(${v})">⭐ ${fm(v)}<br><small>${(v/GRAM_RATE).toFixed(2)} GRAM</small></button>`).join('')}</div><input class="inp" id="cgm" type="number" min="70" placeholder="Своя сумма в ⭐, от 70"><button class="go" style="margin-top:10px" onclick="payGram(Math.floor(+$('cgm').value))">Оплатить GRAM</button>`);return}
 if(!(n>=70))return toast('Минимум 70 ⭐');
 if(!CFG.gram)return modal(`<div class="big" style="display:flex;justify-content:center"><svg width="56" height="56" viewBox="0 0 56 56" style="display:block"><circle cx="28" cy="28" r="28" fill="#2b8ae0"/><path d="M19.5 17.5H36.5Q40 17.5 38.2 20.6L29.8 35.6Q28 38.6 26.2 35.6L17.8 20.6Q16 17.5 19.5 17.5Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/><path d="M28 18V36" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></div><h3>GRAM-оплата</h3><p>Для приёма GRAM нужен сервер: впиши его адрес в CFG.gram. Сервер создаёт счёт и зачисляет ⭐ после подтверждения оплаты.</p><button class="go" onclick="closeM()">Понятно</button>`);
-fetch(CFG.gram,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:Math.floor(n),initData:tg?.initData||''})}).then(r=>r.json()).then(d=>{
-if(!d||!d.link)throw new Error('nolink');
-closeM();
-const open=tg?.openLink?tg.openLink.bind(tg): (u=>window.open(u,'_blank'));
-open(d.link);
-toast('Оплати в кошельке. Жду перевод…','win');
-let done=0,tries=0;
-const timer=setInterval(()=>{
-if(done){clearInterval(timer);return}
-tries++;
-if(tries>40){clearInterval(timer);toast('Платёж пока не виден. Если уже оплатил — открой оплату ещё раз','lose');return}
-fetch(CFG.gram+'/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId:d.orderId,initData:tg?.initData||''})}).then(r=>r.json()).then(x=>{
-if(x&&x.status==='paid'&&!done){done=1;clearInterval(timer);credit(x.stars||Math.floor(n))}
-}).catch(()=>{})
-},4000)
-}).catch(()=>toast('GRAM-оплата недоступна','lose'))}
+/* Открываем официальный TON Connect — выглядит точно как на скриншоте */
+openTonConnectPay(n)}
+let tonConnectUI=null;
+function getTonConnect(){
+  if(tonConnectUI)return tonConnectUI;
+  if(typeof TonConnectUI==='undefined'){
+    toast('TON Connect не загрузился','lose');
+    return null;
+  }
+  /* manifestUrl: положи файл tonconnect-manifest.json на свой домен
+     Пример: {"url":"https://твой-домен.com","name":"RSH CASH","iconUrl":"https://твой-домен.com/icon.png"}
+     Пока нет своего — используется демо-манифест (работает для теста). */
+  const manifest = (CFG.tonManifest || CFG.gram && CFG.gram.replace(/\/gram$/,'/tonconnect-manifest.json')) 
+    || 'https://ton-connect.github.io/demo-dapp-with-react-ui/tonconnect-manifest.json';
+  tonConnectUI=new TonConnectUI({
+    manifestUrl: manifest,
+    buttonRootId: null
+  });
+  return tonConnectUI;
+}
+async function openTonConnectPay(amountStars){
+  const ui=getTonConnect();
+  if(!ui){
+    // fallback на старый способ если библиотека не загрузилась
+    startGramPayFallback(amountStars);
+    return;
+  }
+  try{
+    closeM();
+    // Показываем официальное модальное окно TON Connect (точно как на фото)
+    if(!ui.connected){
+      await ui.openModal();
+      // Ждём подключения
+      await new Promise((resolve,reject)=>{
+        const unsub=ui.onStatusChange(w=>{
+          if(w){unsub();resolve(w)}
+        });
+        // Таймаут 2 минуты
+        setTimeout(()=>{unsub();reject(new Error('timeout'))},120000);
+      });
+    }
+    // Кошелёк подключён — создаём счёт на сервере и открываем оплату
+    toast('Кошелёк подключён. Создаём счёт…','win');
+    const r=await fetch(CFG.gram,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      amount:Math.floor(amountStars),
+      initData:tg?.initData||'',
+      wallet:ui.account?.address||'connected'
+    })});
+    const d=await r.json();
+    if(!d||!d.link)throw new Error('nolink');
+    const open=tg?.openLink?tg.openLink.bind(tg):(u=>window.open(u,'_blank'));
+    open(d.link);
+    toast('Оплати в кошельке. Жду перевод…','win');
+    let done=0,tries=0;
+    const timer=setInterval(()=>{
+      if(done){clearInterval(timer);return}
+      tries++;
+      if(tries>40){clearInterval(timer);toast('Платёж пока не виден. Если уже оплатил — открой оплату ещё раз','lose');return}
+      fetch(CFG.gram+'/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId:d.orderId,initData:tg?.initData||''})}).then(r=>r.json()).then(x=>{
+        if(x&&x.status==='paid'&&!done){done=1;clearInterval(timer);credit(x.stars||Math.floor(amountStars))}
+      }).catch(()=>{})
+    },4000);
+  }catch(e){
+    console.log(e);
+    if(e?.message!=='timeout')toast('Не удалось подключить кошелёк','lose');
+  }
+}
+function startGramPayFallback(n){
+  fetch(CFG.gram,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:Math.floor(n),initData:tg?.initData||'',wallet:'any'})}).then(r=>r.json()).then(d=>{
+    if(!d||!d.link)throw new Error('nolink');
+    const open=tg?.openLink?tg.openLink.bind(tg):(u=>window.open(u,'_blank'));
+    open(d.link);
+    toast('Оплати в кошельке. Жду перевод…','win');
+    let done=0,tries=0;
+    const timer=setInterval(()=>{
+      if(done){clearInterval(timer);return}
+      tries++;
+      if(tries>40){clearInterval(timer);toast('Платёж пока не виден. Если уже оплатил — открой оплату ещё раз','lose');return}
+      fetch(CFG.gram+'/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId:d.orderId,initData:tg?.initData||''})}).then(r=>r.json()).then(x=>{
+        if(x&&x.status==='paid'&&!done){done=1;clearInterval(timer);credit(x.stars||Math.floor(n))}
+      }).catch(()=>{})
+    },4000)
+  }).catch(()=>toast('GRAM-оплата недоступна','lose'))
+}
 async function pay(n){n=Math.floor(n);if(!(n>0))return toast('Введи сумму');if(!CFG.invoice)return credit(n);
 /* Боевой режим: сервер создаёт счёт (createInvoiceLink, currency XTR) и зачисляет звёзды по successful_payment. Клиентское credit() ниже — только для UI. */
 try{const r=await fetch(CFG.invoice,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:n,initData:tg?.initData||''})}),{link}=await r.json();tg.openInvoice(link,s=>{if(s==='paid')credit(n)})}catch(e){toast('Оплата недоступна','lose')}}
