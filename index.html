@@ -5,14 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>RSH CASH</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
+<script src="https://unpkg.com/@tonconnect/ui@2.0.11/dist/tonconnect-ui.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tonconnect/ui@2.0.11/dist/tonconnect-ui.min.js"></script>
 <script>
 window.__tcReady=new Promise(r=>{
-  if(window.TonConnectUI||window.TON_CONNECT_UI)return r();
-  let n=0;const t=setInterval(()=>{
-    if(window.TonConnectUI||(window.TON_CONNECT_UI&&window.TON_CONNECT_UI.TonConnectUI)){clearInterval(t);r()}
-    if(++n>50){clearInterval(t);r()}
-  },100);
+  const ok=()=>window.TonConnectUI||(window.TON_CONNECT_UI&&(window.TON_CONNECT_UI.TonConnectUI||window.TON_CONNECT_UI));
+  if(ok())return r();
+  let n=0;const t=setInterval(()=>{if(ok()){clearInterval(t);r()}if(++n>80){clearInterval(t);r()}},50);
 });
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
@@ -701,8 +700,61 @@ function topup(){modal(`<h3>Пополнить баланс</h3><p>Выбери 
 const GRAM_RATE=70,BOT='rsh_cash_bot'; /* 1 GRAM = 70 звёзд */
 function payGram(n){if(!n){modal(`<h3>Оплата GRAM / TON</h3><p>Курс: 1 GRAM = ${GRAM_RATE} ⭐</p><div class="pk">${[500,1000,2500,5000,10000,25000].map(v=>`<button onclick="payGram(${v})">⭐ ${fm(v)}<br><small>${(v/GRAM_RATE).toFixed(2)} GRAM</small></button>`).join('')}</div><input class="inp" id="cgm" type="number" min="70" placeholder="Своя сумма в ⭐, от 70"><button class="go" style="margin-top:10px" onclick="payGram(Math.floor(+$('cgm').value))">Оплатить</button>`);return}
 if(!(n>=70))return toast('Минимум 70 ⭐');
-/* Сначала выбор кошелька — без мгновенного перехода в Tonkeeper */
-showWalletPicker(n)}
+/* Сразу официальный TON Connect (как в DILDUp). Если не загрузился — наше окно */
+tryOfficialTonPay(n)}
+async function tryOfficialTonPay(amountStars){
+  closeM();
+  toast('Открываем TON Connect…','win');
+  const ui=await getTonConnect();
+  if(!ui){
+    showWalletPicker(amountStars);
+    return;
+  }
+  try{
+    /* Официальное окно — как на фото DILDUp */
+    if(!ui.connected){
+      await ui.openModal();
+      await new Promise((resolve,reject)=>{
+        const unsub=ui.onStatusChange(w=>{if(w){unsub();resolve(w)}});
+        setTimeout(()=>{unsub();reject(new Error('timeout'))},120000);
+      });
+    }
+    toast('Кошелёк подключён. Создаём счёт…','win');
+    let orderId='', payTo=CFG.tonWallet, nano=starsToNano(amountStars);
+    if(CFG.gram){
+      try{
+        const r=await fetch(CFG.gram,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+          amount:Math.floor(amountStars),initData:tg?.initData||'',wallet:ui.account?.address||'',action:'create'
+        })});
+        const d=await r.json();
+        if(d&&d.orderId)orderId=d.orderId;
+        if(d&&d.address)payTo=d.address;
+        if(d&&d.nano)nano=String(d.nano);
+      }catch(e){console.log(e)}
+    }
+    if(!payTo||payTo.length<48){toast('Адрес оплаты не настроен','lose');return}
+    toast('Подтверди перевод в кошельке…','win');
+    const result=await ui.sendTransaction({
+      validUntil:Math.floor(Date.now()/1000)+600,
+      messages:[{address:payTo,amount:nano}]
+    });
+    toast('Платёж отправлен. Проверяем…','win');
+    if(CFG.gram&&orderId){
+      fetch(CFG.gram+'/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        orderId,amount:Math.floor(amountStars),initData:tg?.initData||'',from:ui.account?.address||'',boc:result?.boc||''
+      })}).catch(()=>{});
+      watchGramOrder(orderId,amountStars);
+    }
+    await refreshWalletUI();
+  }catch(e){
+    console.log('official tc',e);
+    if(String(e).includes('Reject')||String(e).includes('cancel')||e?.code===300){
+      toast('Платёж отменён','lose');return;
+    }
+    /* TON Connect не открылся / таймаут — запасное окно */
+    showWalletPicker(amountStars);
+  }
+}
 function showWalletPicker(amountStars){
   const grams=(amountStars/GRAM_RATE).toFixed(2);
   modal(`<div style="text-align:center">
@@ -725,11 +777,20 @@ let tonConnectUI=null;
 async function getTonConnect(){
   if(tonConnectUI)return tonConnectUI;
   try{if(window.__tcReady)await window.__tcReady}catch(e){}
+  // подождём ещё чуть-чуть, если скрипт догружается
+  for(let i=0;i<30&&!(window.TonConnectUI||window.TON_CONNECT_UI);i++)await new Promise(r=>setTimeout(r,100));
   const TC=window.TonConnectUI||(window.TON_CONNECT_UI&&(window.TON_CONNECT_UI.TonConnectUI||window.TON_CONNECT_UI));
   if(!TC)return null;
   const manifest=CFG.tonManifest||'https://ton-connect.github.io/demo-dapp-with-react-ui/tonconnect-manifest.json';
   try{
-    tonConnectUI=new TC({manifestUrl:manifest,buttonRootId:null,actionsConfiguration:{twaReturnUrl:'https://t.me'}});
+    tonConnectUI=new TC({
+      manifestUrl:manifest,
+      buttonRootId:null,
+      uiPreferences:{theme:'DARK'},
+      actionsConfiguration:{
+        twaReturnUrl: (window.location&&window.location.href)||'https://t.me'
+      }
+    });
     return tonConnectUI;
   }catch(e){console.log('tc init',e);return null}
 }
