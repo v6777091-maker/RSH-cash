@@ -724,112 +724,124 @@ function showWalletPicker(amountStars){
 let tonConnectUI=null;
 async function getTonConnect(){
   if(tonConnectUI)return tonConnectUI;
-  if(window.__tcReady)await window.__tcReady;
-  const TC=window.TonConnectUI||(window.TON_CONNECT_UI&&window.TON_CONNECT_UI.TonConnectUI);
+  try{if(window.__tcReady)await window.__tcReady}catch(e){}
+  const TC=window.TonConnectUI||(window.TON_CONNECT_UI&&(window.TON_CONNECT_UI.TonConnectUI||window.TON_CONNECT_UI));
   if(!TC)return null;
   const manifest=CFG.tonManifest||'https://ton-connect.github.io/demo-dapp-with-react-ui/tonconnect-manifest.json';
   try{
-    tonConnectUI=new TC({
-      manifestUrl:manifest,
-      buttonRootId:null,
-      actionsConfiguration:{twaReturnUrl:'https://t.me'}
-    });
-  }catch(e){console.log(e);return null}
-  return tonConnectUI;
+    tonConnectUI=new TC({manifestUrl:manifest,buttonRootId:null,actionsConfiguration:{twaReturnUrl:'https://t.me'}});
+    return tonConnectUI;
+  }catch(e){console.log('tc init',e);return null}
 }
-
+function starsToNano(stars){return String(Math.max(1,Math.round((stars/GRAM_RATE)*1e9)))}
 function shortAddr(a){if(!a)return '';return a.slice(0,4)+'…'+a.slice(-4)}
+/* Локально помним выбранный кошелёк (без TON Connect) */
+function getSavedWallet(){try{return localStorage.getItem('rsh_wallet')||''}catch(e){return ''}}
+function setSavedWallet(id){try{if(id)localStorage.setItem('rsh_wallet',id);else localStorage.removeItem('rsh_wallet')}catch(e){}}
 async function refreshWalletUI(){
   const addrEl=$('waddr'),btn=$('wbtn');
   if(!addrEl||!btn)return;
-  try{
-    const ui=await getTonConnect();
-    const acc=ui&&ui.account;
-    if(acc&&acc.address){
-      addrEl.textContent=shortAddr(acc.address);
-      addrEl.className='wstat-v on';
-      addrEl.title=acc.address;
-      btn.textContent='Отключить кошелёк';
-      btn.className='wdsc dis';
-      btn.onclick=disconnectWallet;
-    }else{
-      addrEl.textContent='Не привязан';
-      addrEl.className='wstat-v';
-      addrEl.title='';
-      btn.textContent='Привязать кошелёк';
-      btn.className='wdsc ok';
-      btn.onclick=connectWalletOnly;
-    }
-  }catch(e){
-    addrEl.textContent='Не привязан';
-    btn.textContent='Привязать кошелёк';
-    btn.className='wdsc ok';
-    btn.onclick=connectWalletOnly;
+  const ui=await getTonConnect();
+  if(ui&&ui.connected&&ui.account&&ui.account.address){
+    addrEl.textContent=shortAddr(ui.account.address);
+    addrEl.className='wstat-v on';addrEl.title=ui.account.address;
+    btn.textContent='Отключить кошелёк';btn.className='wdsc dis';btn.onclick=disconnectWallet;
+    return;
+  }
+  const saved=getSavedWallet();
+  if(saved){
+    const names={telegram:'Telegram Wallet',tonkeeper:'Tonkeeper',wallet:'Wallet',mytonwallet:'MyTonWallet',tonhub:'Tonhub',other:'Другой'};
+    addrEl.textContent=names[saved]||saved;
+    addrEl.className='wstat-v on';addrEl.title='';
+    btn.textContent='Отключить кошелёк';btn.className='wdsc dis';btn.onclick=disconnectWallet;
+  }else{
+    addrEl.textContent='Не привязан';addrEl.className='wstat-v';addrEl.title='';
+    btn.textContent='Привязать кошелёк';btn.className='wdsc ok';btn.onclick=connectWalletOnly;
   }
 }
-function walletBtn(){/* placeholder, overwritten by refreshWalletUI */}
 async function connectWalletOnly(){
-  const ui=await getTonConnect();
-  if(!ui){toast('TON Connect недоступен','lose');return}
-  try{
-    if(ui.connected){await refreshWalletUI();return}
-    await ui.openModal();
-    await new Promise((resolve,reject)=>{
-      const unsub=ui.onStatusChange(w=>{if(w){unsub();resolve(w)}});
-      setTimeout(()=>{unsub();reject(new Error('timeout'))},120000);
-    });
-    toast('Кошелёк привязан','win');
-    await refreshWalletUI();
-  }catch(e){
-    if(e?.message!=='timeout')toast('Не удалось привязать','lose');
-  }
+  /* Просто открываем выбор — привязка = запоминание предпочтения */
+  modal(`<div style="text-align:center">
+  <h3>Привязать кошелёк</h3>
+  <p style="color:var(--mu);font-size:12px;margin:8px 0 14px">Выбери кошелёк по умолчанию для оплаты</p>
+  <button class="go" style="margin-bottom:8px;background:linear-gradient(180deg,#5eb0ff,#2563eb)" onclick="bindWalletPref('telegram')">✈️ Telegram Wallet</button>
+  <button class="go" style="margin-bottom:8px;background:var(--c2);border:1px solid var(--ln);color:var(--tx)" onclick="bindWalletPref('tonkeeper')">💎 Tonkeeper</button>
+  <div class="wallets-grid">
+    <button class="wbtn" onclick="bindWalletPref('wallet')"><span class="wicon" style="background:#2b8ae0">W</span><small>Wallet</small></button>
+    <button class="wbtn" onclick="bindWalletPref('mytonwallet')"><span class="wicon" style="background:#0a84ff">M</span><small>MyTonWallet</small></button>
+    <button class="wbtn" onclick="bindWalletPref('tonhub')"><span class="wicon" style="background:#0098ea">T</span><small>Tonhub</small></button>
+    <button class="wbtn" onclick="bindWalletPref('other')"><span class="wicon" style="background:#374151">+</span><small>Другой</small></button>
+  </div>
+  <button class="cl" style="margin-top:12px" onclick="closeM()">Отмена</button></div>`);
+}
+function bindWalletPref(id){
+  setSavedWallet(id);
+  closeM();
+  toast('Кошелёк сохранён','win');
+  refreshWalletUI();
+  /* пробуем ещё и TON Connect, если доступен */
+  getTonConnect().then(ui=>{if(ui&&!ui.connected)ui.openModal().catch(()=>{})}).catch(()=>{});
 }
 async function disconnectWallet(){
+  setSavedWallet('');
   try{
     const ui=await getTonConnect();
-    if(ui&&ui.connected){
-      await ui.disconnect();
-      toast('Кошелёк отключён','win');
-    }
-  }catch(e){console.log(e);toast('Не удалось отключить','lose')}
-  /* сброс локального инстанса, чтобы при следующем connect открылось окно выбора */
-  try{if(tonConnectUI){/* keep instance, just disconnected */}}catch(e){}
+    if(ui&&ui.connected)await ui.disconnect();
+  }catch(e){}
+  tonConnectUI=null;
+  toast('Кошелёк отключён','win');
   await refreshWalletUI();
 }
-
-function starsToNano(stars){return String(Math.max(1,Math.round((stars/GRAM_RATE)*1e9)))}
+function buildPayLinks(payTo,nano,orderId){
+  const text=encodeURIComponent('RSH '+(orderId||''));
+  const tonLink=`ton://transfer/${payTo}?amount=${nano}&text=${text}`;
+  return {
+    telegram: tonLink,
+    tonkeeper: `https://app.tonkeeper.com/transfer/${payTo}?amount=${nano}&text=${text}`,
+    wallet: tonLink,
+    mytonwallet: `https://mytonwallet.app/transfer/${payTo}?amount=${nano}&text=${text}`,
+    tonhub: `https://tonhub.com/transfer/${payTo}?amount=${nano}&text=${text}`,
+    other: tonLink,
+    universal: tonLink
+  };
+}
 async function startPayWithWallet(amountStars,walletId){
   closeM();
+  if(walletId)setSavedWallet(walletId);
   toast('Создаём счёт…','win');
-  let orderId='', payTo=CFG.tonWallet, nano=starsToNano(amountStars), link='';
+  let orderId='', payTo=CFG.tonWallet, nano=starsToNano(amountStars), serverLink='';
   if(CFG.gram){
     try{
       const r=await fetch(CFG.gram,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
         amount:Math.floor(amountStars),
         initData:tg?.initData||'',
-        wallet:walletId||'',
+        wallet:walletId||getSavedWallet()||'',
         action:'create'
       })});
       const d=await r.json();
       if(d&&d.orderId)orderId=d.orderId;
       if(d&&d.address)payTo=d.address;
       if(d&&d.nano)nano=String(d.nano);
-      if(d&&d.link)link=d.link;
+      if(d&&d.link)serverLink=d.link;
     }catch(e){console.log(e)}
   }
   if(!payTo||payTo.includes('UQAAAAAAA')||payTo.length<48){
     toast('Адрес оплаты не настроен','lose');return;
   }
-  /* Пробуем TON Connect sendTransaction — без авто-редиректа */
+  const links=buildPayLinks(payTo,nano,orderId);
+  const open=tg?.openTelegramLink? (u=>{try{tg.openLink(u)}catch(e){location.href=u}}) : (u=>{
+    if(tg&&tg.openLink)tg.openLink(u);else window.open(u,'_blank');
+  });
+
+  /* 1) Пробуем TON Connect sendTransaction тихо, без ошибки пользователю */
   const ui=await getTonConnect();
   if(ui){
     try{
       if(!ui.connected){
-        toast('Выбери кошелёк в окне…','win');
         await ui.openModal();
         await new Promise((resolve,reject)=>{
           const unsub=ui.onStatusChange(w=>{if(w){unsub();resolve(w)}});
-          setTimeout(()=>{unsub();reject(new Error('timeout'))},120000);
+          setTimeout(()=>{unsub();reject(new Error('timeout'))},90000);
         });
       }
       toast('Подтверди перевод в кошельке…','win');
@@ -843,25 +855,25 @@ async function startPayWithWallet(amountStars,walletId){
           orderId,amount:Math.floor(amountStars),initData:tg?.initData||'',from:ui.account?.address||'',boc:result?.boc||''
         })}).catch(()=>{});
         watchGramOrder(orderId,amountStars);
-      }else if(result){credit(Math.floor(amountStars))}
+      }
+      await refreshWalletUI();
       return;
     }catch(e){
-      console.log('tc',e);
+      console.log('tc pay',e);
       if(String(e).includes('Reject')||String(e).includes('cancel')||e?.code===300){
         toast('Платёж отменён','lose');return;
       }
-      /* если TON Connect не вышел — откроем ссылку только после выбора пользователя */
+      /* дальше — deep link */
     }
   }
-  /* Запасной путь: ссылка от сервера / ton:// — только после выбора кошелька */
-  if(!link){
-    link=`ton://transfer/${payTo}?amount=${nano}&text=${encodeURIComponent('RSH '+(orderId||amountStars))}`;
-  }
-  toast('Открываю кошелёк для оплаты…','win');
-  const open=tg?.openLink?tg.openLink.bind(tg):(u=>window.open(u,'_blank'));
-  try{open(link)}catch(e){location.href=link}
+
+  /* 2) Прямая ссылка в выбранный кошелёк (работает без TON Connect) */
+  const id=walletId||getSavedWallet()||'tonkeeper';
+  const href=serverLink||links[id]||links.universal;
+  toast('Открой кошелёк и подтверди перевод','win');
+  try{open(href)}catch(e){try{location.href=href}catch(e2){}}
   if(orderId)watchGramOrder(orderId,amountStars);
-  else toast('После оплаты нажми пополнение ещё раз, если ⭐ не пришли','win');
+  await refreshWalletUI();
 }
 function watchGramOrder(orderId,amountStars){
   if(!CFG.gram||!orderId)return;
