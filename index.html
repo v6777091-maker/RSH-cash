@@ -306,6 +306,38 @@ body::before{display:none}
 .wbtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:16px;border:1px solid var(--ln);background:var(--c2);color:var(--tx);font-weight:700;font-size:11px;cursor:pointer}
 .wbtn:active{transform:scale(.96)}
 .wicon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:16px;color:#fff}
+
+/* анимация логотипов кейсов */
+@keyframes caseFloat{
+  0%,100%{transform:translateY(0) scale(1);filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}
+  50%{transform:translateY(-6px) scale(1.03);filter:drop-shadow(0 12px 20px rgba(167,139,250,.45))}
+}
+@keyframes caseGlow{
+  0%,100%{box-shadow:0 0 12px color-mix(in srgb,var(--k) 35%,transparent)}
+  50%{box-shadow:0 0 22px color-mix(in srgb,var(--k) 65%,transparent)}
+}
+.case .ce{
+  animation:caseGlow 3s ease-in-out infinite;
+}
+.case .ci{
+  animation:caseFloat 3.2s ease-in-out infinite;
+  will-change:transform,filter;
+}
+.case:nth-child(2) .ci{animation-delay:.35s}
+.case:nth-child(3) .ci{animation-delay:.7s}
+.case:nth-child(4) .ci{animation-delay:1.05s}
+.case:nth-child(5) .ci{animation-delay:1.4s}
+.case:nth-child(6) .ci{animation-delay:1.75s}
+.case:nth-child(7) .ci{animation-delay:2.1s}
+.case:nth-child(8) .ci{animation-delay:2.45s}
+.case:active .ci{animation:none;transform:scale(.96)}
+/* в модалке просмотра кейса */
+.cvi{
+  animation:caseFloat 3.5s ease-in-out infinite;
+}
+@media(prefers-reduced-motion:reduce){
+  .case .ci,.case .ce,.cvi{animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -467,7 +499,7 @@ if(r.soft){
 }else{
   w=pool[rnd(pool.length)];
 }
-const sw=!r.soft&&Math.random()<(demo?.12:.82),sp={id:'star',em:'⭐',name:'Звёзды',val:c.star};
+const sw=!r.soft&&Math.random()<(demo?.12:.92),sp={id:'star',em:'⭐',name:'Звёзды',val:c.star};
 if(!demo)save();
 const dn='<p style="font-size:12px;opacity:.8">🎲 Демо-режим: приз не начисляется и баланс не тратится.</p>';
 const fin=()=>{busy=0;
@@ -730,9 +762,21 @@ function credit(n){S.bal+=n;save();closeM();toast('+'+n+' ⭐ на баланс'
 /* онлайн: раз в секунду, шаг не больше ±2 */
 /* без сервера онлайн считается от времени (шаг 5 с) — у всех игроков одинаковое число.
    Суточная кривая по МСК: ночью (~02:00) около 200, к обеду растёт, пик ~14:00 около 620 */
-function simOnline(t){const k=Math.floor(t/5e3),h=x=>{x=Math.sin(x*12.9898)*43758.5453;return x-Math.floor(x)};
-const m=((t/36e5+3)%24+24)%24,base=410+210*Math.cos((m-14)/24*2*Math.PI);
-return Math.max(190,Math.round(base+6*Math.sin(k/37)+3*Math.sin(k/11+1)+(h(k)*2-1)*2))}
+function simOnline(t){
+  /* Онлайн одинаковый на всех устройствах: считается только от времени.
+     МСК: ночь (~03:00) ≈100, обед (~13:00) ≈280, вечер ≈250, средний ~300.
+     Скачет каждые 5–10 сек в пределах ±8. */
+  const k=Math.floor(t/7e3); // шаг ~7 сек
+  const h=x=>{x=Math.sin(x*12.9898)*43758.5453;return x-Math.floor(x)};
+  const m=((t/36e5+3)%24+24)%24; // час МСК 0..24
+  // кривая: минимум ночью, подъём к обеду, плавный спад
+  // cos с пиком около 13:00 → base от ~100 до ~300
+  const day=0.5+0.5*Math.cos((m-13)/24*2*Math.PI); // 1 в 13:00, 0 в 01:00
+  const base=100+200*day; // 100..300
+  // мелкие «живые» колебания, детерминированные по k
+  const jitter=Math.round((h(k)*2-1)*8 + 3*Math.sin(k/19) + 2*Math.sin(k/7+1.3));
+  return Math.max(80,Math.round(base+jitter));
+}
 let on=simOnline(Date.now());
 setInterval(async()=>{if(CFG.live){try{on=(await(await fetch(CFG.live)).json()).online}catch(e){}}else on=simOnline(Date.now());
 $('live').textContent=on.toLocaleString('ru');if(cur==='free'&&!busy)rFree();const l=864e5-(Date.now()-S.free),f=$('ftag');f.textContent=l>0?hms(l):'FREE';
