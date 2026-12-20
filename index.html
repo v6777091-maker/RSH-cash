@@ -510,23 +510,27 @@ const cheap=pool.filter(n=>n.val<c.price).sort((a,b)=>a.val-b.val);
 const equal=pool.filter(n=>n.val===c.price);
 const high=pool.filter(n=>n.val>c.price).sort((a,b)=>a.val-b.val);
 const lowTier=[...cheap,...equal];
-const r=demo?{soft:false,win:Math.random()<.65}:roll();
+// Реальные открытия: всегда звёзды (шанс NFT = 0%). Демо: всегда NFT.
+const sw=!demo; // true = звёзды, false = NFT
 let w;
-if(r.soft){
-  const softPool=equal.length?equal:(high.length?high.slice(0,2):lowTier);
-  w=softPool[rnd(softPool.length)]||pool[0];
-}else if(r.win && high.length){
-  w=high[Math.floor(Math.pow(Math.random(),demo?1:1.7)*high.length)];
-}else if(lowTier.length){
-  if(cheap.length && (!equal.length || Math.random()<0.72)){
-    w=cheap[rnd(Math.min(3,cheap.length))];
+if(demo){
+  // В демо показываем только NFT из пула кейса
+  const r={soft:false,win:Math.random()<.65};
+  if(r.win && high.length){
+    w=high[Math.floor(Math.pow(Math.random(),1)*high.length)];
+  }else if(lowTier.length){
+    if(cheap.length && (!equal.length || Math.random()<0.72)){
+      w=cheap[rnd(Math.min(3,cheap.length))];
+    }else{
+      w=(equal[0]||cheap[rnd(cheap.length)]||pool[0]);
+    }
   }else{
-    w=(equal[0]||cheap[rnd(cheap.length)]||pool[0]);
+    w=pool[rnd(pool.length)];
   }
 }else{
-  w=pool[rnd(pool.length)];
+  w=pool[0]; // не используется, т.к. sw=true
 }
-const sw=!r.soft&&Math.random()<(demo?.12:.92),sp={id:'star',em:'⭐',name:'Звёзды',val:c.star};
+const sp={id:'star',em:'⭐',name:'Звёзды',val:c.star};
 if(!demo)save();
 const dn='<p style="font-size:12px;opacity:.8">🎲 Демо-режим: приз не начисляется и баланс не тратится.</p>';
 const fin=()=>{busy=0;
