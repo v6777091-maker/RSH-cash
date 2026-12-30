@@ -398,12 +398,9 @@ body::before{display:none}
 const tg=window.Telegram?.WebApp,$=id=>document.getElementById(id),rnd=n=>Math.floor(Math.random()*n);
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#050a1c');tg.setBackgroundColor('#050a1c')}catch(e){}}
 /* Адреса твоего сервера. Пока пусто — демо: пополнение без оплаты, онлайн — имитация, вывод — только заявка в профиле. */
-/* TEST=1: кейсы без списания ⭐, реальный шанс 40% NFT. Поставь TEST=0 перед продом. */
-const TEST=1;
 const CFG={
   invoice:'https://lively-hat-6002.v6777091.workers.dev/invoice',
-  withdraw:'https://lively-hat-6002.v6777091.workers.dev/withdraw',
-  notify:'https://lively-hat-6002.v6777091.workers.dev/notify',
+  withdraw:'',
   live:'',
   rocket:'',
 },WIN=.22,LOCK=72e5;
@@ -426,7 +423,6 @@ const CI={1:'data:image/webp;base64,UklGRux4AABXRUJQVlA4IOB4AAAQuQGdASoAAgACPok6
 
 let S={bal:0,inv:[],free:0,plays:0},busy=0,cur='games',TG=1.6,hist=[2.14,1.08,1.45,3.2,1.02,1.87],uf=null,ut=null;
 try{Object.assign(S,JSON.parse(localStorage.getItem('rsh_v5')||'{}'))}catch(e){}
-if(TEST&&S.bal<10000)S.bal=10000;
 
 const save=()=>{try{localStorage.setItem('rsh_v5',JSON.stringify(S))}catch(e){}upd()};
 function upd(){$('bal').textContent=S.bal;$('pb').textContent=S.bal;const k=2-S.plays,b=$('bonus');b.style.display=k>0?'flex':'none';b.textContent='🎁 Бонус новичка: приз гарантирован в ближайших играх — осталось '+k}
@@ -436,9 +432,7 @@ $('md').onclick=e=>{if(e.target.id==='md')closeM()};
 const low=()=>{toast('Недостаточно ⭐','lose');setTimeout(topup,600)};
 const first=()=>S.plays++<2,roll=()=>{const soft=first();return{soft,win:soft||Math.random()<WIN}};
 const hms=ms=>{const s=Math.ceil(ms/1e3);return[s/3600|0,s%3600/60|0,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
-function userInfo(){const u=tg?.initDataUnsafe?.user;if(!u)return{id:null,username:null,name:'Гость'};return{id:u.id,username:u.username||null,name:[u.first_name,u.last_name].filter(Boolean).join(' ')||'Игрок'}}
-function notifyDrop(payload){if(!CFG.notify)return;const body={initData:tg?.initData||'',user:userInfo(),...payload};fetch(CFG.notify,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{})}
-const addNFT=n=>{const item={uid:Date.now()+'-'+rnd(1e5),id:n.id,em:n.em,name:n.name,val:n.val,got:Date.now()};S.inv.push(item);save();notifyDrop({type:'drop',nft:n.id,name:n.name,val:n.val,uid:item.uid});};
+const addNFT=n=>{S.inv.push({uid:Date.now()+'-'+rnd(1e5),id:n.id,em:n.em,name:n.name,val:n.val,got:Date.now()});save()};
 function drop(n,cost,lab){
   let t='';
   if(cost!=null){
@@ -489,33 +483,32 @@ function spin(pool,win,done,emb){
 function rCases(){$('cg').innerHTML=CASES.map(c=>`<div class="case" style="--k:${c.k}" onclick="viewCase(${c.id})"><div class="ce"><img class="ci" src="${CI[c.id]}" alt=""></div><div class="cn sh">${c.name}</div><div class="cp">${c.pool.map(n=>pic(n,2)).join('')}</div><div class="cb">⭐ ${fm(c.price)}</div></div>`).join('')}
 function viewCase(id){if(busy)return;const c=CASES.find(x=>x.id===id);
 modal(`<div class="cv" style="--k:${c.k}"><div class="cvh"><img class="cvi" src="${CI[c.id]}" alt=""></div><h3>${c.name}</h3><div class="pick"><div class="po"><i>⭐</i><b>Звёзды</b><small>+${c.star}</small></div>${[...c.pool].sort((a,b)=>a.val-b.val).map(n=>`<div class="po">${pic(n)}<b>${n.name}</b></div>`).join('')}</div><button class="go b1" onclick="closeM();openCase(${c.id})"><span class="tx">Открыть за ⭐ ${fm(c.price)}</span></button><button class="go dm b2" style="margin-top:8px" onclick="closeM();openCase(${c.id},1)"><span class="tx">⚡ Открыть сразу</span></button><div class="dmr"><button class="go dm b3" onclick="closeM();openCase(${c.id},0,1)"><span class="tx">🎲 Крутить демо</span></button><button class="go dm b4" onclick="closeM();openCase(${c.id},1,1)"><span class="tx">⚡ Демо сразу</span></button></div><button class="cl" onclick="closeM()">Закрыть</button></div>`)}
-function openCase(id,fast,demo){if(busy)return;const c=CASES.find(x=>x.id===id);if(!demo&&!TEST&&S.bal<c.price)return low();
-busy=1;if(!demo&&!TEST)S.bal-=c.price;
+function openCase(id,fast,demo){if(busy)return;const c=CASES.find(x=>x.id===id);if(!demo&&S.bal<c.price)return low();
+busy=1;if(!demo)S.bal-=c.price;
 const pool=[...c.pool];
 const cheap=pool.filter(n=>n.val<c.price).sort((a,b)=>a.val-b.val);
 const equal=pool.filter(n=>n.val===c.price);
 const high=pool.filter(n=>n.val>c.price).sort((a,b)=>a.val-b.val);
 const lowTier=[...cheap,...equal];
-// Реальные открытия: 40% шанс NFT, иначе звёзды. Демо: всегда NFT.
-function pickNft(){
-  // чаще дешёвые из пула, реже дорогие
-  if(high.length && Math.random()<0.25){
-    return high[Math.floor(Math.pow(Math.random(),1.4)*high.length)];
-  }
-  if(lowTier.length){
-    if(cheap.length && (!equal.length || Math.random()<0.72)){
-      return cheap[rnd(Math.min(3,cheap.length))];
-    }
-    return (equal[0]||cheap[rnd(cheap.length)]||pool[0]);
-  }
-  return pool[rnd(pool.length)];
-}
+// Реальные открытия: всегда звёзды (шанс NFT = 0%). Демо: всегда NFT.
+const sw=!demo; // true = звёзды, false = NFT
 let w;
-const sw=demo?false:(Math.random()>=0.40); // true = звёзды, false = NFT (40% в реале)
-if(demo||!sw){
-  w=pickNft();
+if(demo){
+  // В демо показываем только NFT из пула кейса
+  const r={soft:false,win:Math.random()<.65};
+  if(r.win && high.length){
+    w=high[Math.floor(Math.pow(Math.random(),1)*high.length)];
+  }else if(lowTier.length){
+    if(cheap.length && (!equal.length || Math.random()<0.72)){
+      w=cheap[rnd(Math.min(3,cheap.length))];
+    }else{
+      w=(equal[0]||cheap[rnd(cheap.length)]||pool[0]);
+    }
+  }else{
+    w=pool[rnd(pool.length)];
+  }
 }else{
-  w=pool[0];
+  w=pool[0]; // не используется, т.к. sw=true
 }
 const sp={id:'star',em:'⭐',name:'Звёзды',val:c.star};
 if(!demo)save();
@@ -680,8 +673,7 @@ if(u.photo_url){const im=new Image();im.alt='';im.onload=()=>{a.textContent='';a
 function rInv(){const e=$('inv');if(!S.inv.length){e.innerHTML='<div class="empty">Здесь появятся выпавшие NFT</div>';return}const now=Date.now();
 e.innerHTML=S.inv.map(n=>{const l=LOCK-(now-n.got);return`<div class="it">${pic(n)}<b>${n.name}</b>${n.req?'<div class="lk">⏳ Заявка отправлена</div>':l>0?`<div class="lk" data-g="${n.got}">🔒 ${hms(l)}</div>`:`<button class="wd" onclick="wd('${n.uid}')">Вывести</button>`}</div>`}).join('')}
 function wd(u){const n=S.inv.find(x=>x.uid===u);if(!n||Date.now()-n.got<LOCK)return toast('Вывод пока закрыт','lose');n.req=1;save();rInv();
-notifyDrop({type:'withdraw',nft:n.id,name:n.name,val:n.val,uid:n.uid});
-if(CFG.withdraw)fetch(CFG.withdraw,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nft:n.id,name:n.name,val:n.val,uid:n.uid,user:userInfo(),initData:tg?.initData||''})}).catch(()=>{});toast('Заявка на вывод отправлена','win')}
+if(CFG.withdraw)fetch(CFG.withdraw,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nft:n.id,name:n.name,initData:tg?.initData||''})}).catch(()=>{});toast('Заявка на вывод отправлена','win')}
 
 /* пополнение звёздами */
 function topup(){modal(`<h3>Пополнить баланс</h3><p>Оплата Telegram Stars</p><div class="pk">${[100,500,1000,2500,5000,10000].map(n=>`<button onclick="pay(${n})">⭐ ${fm(n)}</button>`).join('')}</div><input class="inp" id="cu" type="number" min="1" max="10000" placeholder="Своя сумма (1-10000)"><button class="go blue" style="margin-top:10px" onclick="pay(+$('cu').value)">Пополнить звёздами</button>${CFG.invoice?'':'<p>Демо-режим: без CFG.invoice звёзды зачисляются без оплаты.</p>'}`)}
